@@ -1,0 +1,9 @@
+/node_modules
+/.next
+/.env
+/.env.*
+/.env.server
+*.log
+.DS_Store
+deploy/frpc-vps.toml
+.env
