@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   basePath: "/atoms-demo",
   assetPrefix: "/atoms-demo",
+  // Don't fail the production build on lint warnings; keep dev-time linting.
+  eslint: { ignoreDuringBuilds: true },
   // Don't force a trailing-slash redirect; let the proxy and client agree.
   skipTrailingSlashRedirect: true,
   env: {

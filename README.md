@@ -2,7 +2,7 @@
 
 > 一个对话式 AI 应用生成器：用自然语言描述你想要的网页应用，Agent 实时生成代码并在右侧沙箱中运行预览。
 
-**在线体验**：`http://120.76.57.111:37890/atoms-demo/`
+**在线体验**：见 [DEPLOY.md](DEPLOY.md) 末尾"部署信息"（地址不入库，部署后自行补充）。
 
 ## 功能
 
@@ -21,19 +21,17 @@
 Nginx (Docker, :37890)  ──剥前缀反代──►  Next.js (Docker, :3000)
                                               │  服务端调用 LLM（API key 保护）
                                               ▼
-                                    127.0.0.1:31001（frp 隧道，仅回环）
-                                              ▲
-                                          frpc（本机）──► llama-server
-                                                          Qwen4-35B-A3B（本地）
+                                    LLM_BASE_URL（OpenAI 兼容 API）
+                                    线上 API 或自建服务均可
 ```
 
 ### 关键设计决策
 
 | 决策 | 理由 |
 |------|------|
-| **LLM 用本地 Qwen4-35B-A3B** | 不依赖外部 API，数据不出本机；通过 frp 隧道安全暴露给服务器 |
-| **frp 隧道仅绑回环** | LLM 端口不暴露公网，公网无 key 不可达（纵深防御） |
-| **纯文本流 + `<app>` 标记提取** | 绕开 llama.cpp 流式 tool-call 与 AI SDK 的 schema 兼容问题，对本地模型最稳 |
+| **LLM 走 OpenAI 兼容 API** | 不绑定特定模型/厂商；线上 API（如 DeepSeek、通义等）或自建推理服务均可，只改 `.env` 即可切换 |
+| **LLM 地址/密钥只存 `.env`** | 配置与代码分离，换 LLM 服务只改 `.env`，无需动代码 |
+| **纯文本流 + `<app>` 标记提取** | 绕开流式 tool-call 与 AI SDK 的 schema 兼容问题，对各类模型都稳 |
 | **单文件 HTML 应用（iframe 沙箱）** | 零构建、零逃逸风险，生成即可运行；`sandbox="allow-scripts"` 隔离 |
 | **Next.js standalone + Docker** | 一个 `docker compose up -d` 完成部署，Nginx 统一入口 |
 
@@ -45,20 +43,21 @@ Nginx (Docker, :37890)  ──剥前缀反代──►  Next.js (Docker, :3000)
 
 ```bash
 npm install
-cp .env.example .env   # 填入 LLM_API_KEY，LLM_BASE_URL 指向本地 llama-server
+cp .env.example .env   # 填入 LLM_API_KEY 和 LLM_BASE_URL（OpenAI 兼容端点）
 npm run dev            # http://localhost:3000/atoms-demo/
 ```
 
 ## 部署（Docker）
 
+详细步骤见 **[DEPLOY.md](DEPLOY.md)**（首次部署、日常更新、应用数据管理、常见问题）。
+
 ```bash
-cp .env.example .env       # 服务器上 LLM_BASE_URL=http://127.0.0.1:31001/v1
+cp .env.example .env       # 填入 LLM_API_KEY 和 LLM_BASE_URL（见 DEPLOY.md）
 docker compose up -d --build
 # 访问 http://<server>:37890/atoms-demo/
 ```
 
 ## 环境依赖
 
-- 本机运行 llama-server（Qwen4-35B-A3B，OpenAI 兼容 API，带 `--api-key`）
-- frpc 隧道将本机 LLM 转发到服务器回环端口
+- LLM：任意 OpenAI 兼容 API（线上 API 或自建服务均可），地址与 key 由 `.env` 提供
 - 服务器：Docker + Docker Compose

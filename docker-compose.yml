@@ -5,14 +5,16 @@ services:
       dockerfile: Dockerfile
     network_mode: host
     environment:
-      # LLM_BASE_URL comes from .env. On the server the frp tunnel binds to
-      # loopback (127.0.0.1:31001) and is never exposed publicly; locally it
-      # points at the directly-running llama-server (127.0.0.1:8099).
+      # LLM connection comes from .env (LLM_BASE_URL / LLM_API_KEY / LLM_MODEL);
+      # see DEPLOY.md for the expected format.
       - LLM_BASE_URL=${LLM_BASE_URL}
       - LLM_API_KEY=${LLM_API_KEY}
-      - LLM_MODEL=${LLM_MODEL:-qwen4}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
       - PORT=3000
       - HOSTNAME=127.0.0.1
+      - DATA_DIR=/data
+    volumes:
+      - apps-data:/data
     restart: unless-stopped
 
   nginx:
@@ -23,3 +25,6 @@ services:
     depends_on:
       - app
     restart: unless-stopped
+
+volumes:
+  apps-data:
